@@ -15,11 +15,13 @@ def test_split_creates_overlapping_chunks():
     assert set(chunks[0]["text"].split()) & set(chunks[1]["text"].split())
 
 
-def test_split_rejects_invalid_sizes():
+@pytest.mark.parametrize(
+    "kwargs",
+    [{"chunk_words": 0}, {"chunk_words": 10, "overlap": 10}, {"chunk_words": 10, "overlap": -1}],
+)
+def test_split_rejects_invalid_sizes(kwargs):
     with pytest.raises(ValueError):
-        split_text("some text", chunk_words=0)
-    with pytest.raises(ValueError):
-        split_text("some text", chunk_words=10, overlap=10)
+        split_text("some text", **kwargs)
 
 
 def test_search_returns_relevant_chunk():
@@ -36,6 +38,11 @@ def test_search_handles_empty_and_nonmatching_queries():
     chunks = [{"source": "a.txt", "chunk": 1, "text": "database indexes"}]
     assert search_chunks("", chunks) == []
     assert search_chunks("volcanoes", chunks) == []
+
+
+def test_search_rejects_invalid_top_k():
+    with pytest.raises(ValueError):
+        search_chunks("database", [], top_k=0)
 
 
 def test_extract_txt():
