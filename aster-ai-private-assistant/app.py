@@ -20,8 +20,9 @@ with st.sidebar:
         st.caption("Configured model: " + MODEL)
         if installed:
             st.caption("Installed models: " + ", ".join(installed))
-        elif MODEL not in installed:
-            st.warning("No local models were found. Pull the configured model with Ollama.")
+        if MODEL not in installed:
+            st.warning(f"Configured model '{MODEL}' is not installed.")
+            st.code("ollama pull " + MODEL, language="powershell")
     else:
         st.error(status)
         st.code("ollama pull " + MODEL + "\nollama serve", language="powershell")
@@ -103,7 +104,7 @@ if prompt:
             result = answer_question(
                 question=prompt,
                 context_chunks=retrieved,
-                history=st.session_state.chat_messages[-8:],
+                history=st.session_state.chat_messages[-9:-1],
                 model=MODEL,
             )
         st.markdown(result["answer"])
