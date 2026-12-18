@@ -1,22 +1,33 @@
-# Aster AI
+# ASTER 2.0 — Personal Knowledge Intelligence
 
-Aster AI is a private, local-first study assistant. It runs a local language model through [Ollama](https://ollama.com/) and can answer questions using uploaded PDF and TXT documents.
+**Your knowledge, connected. Your intelligence, continuously growing.**
 
-**No cloud AI API, paid key, or internet connection is required for normal local use.** Internet is needed initially to install Python packages and download an Ollama model.
+Aster is a private, local-first knowledge workspace. Import your documents and source code, organize them into knowledge spaces, search across saved material, inspect candidate concept connections, and ask questions with evidence using a local Ollama model.
 
-## Features
+Aster 2.0 upgrades the original study assistant while preserving its local Ollama chat and SQLite conversation history.
 
-- Local chat using Ollama's HTTP API.
-- PDF and TXT upload, text extraction, chunking, and lightweight TF-IDF retrieval.
-- Answers grounded in retrieved excerpts, with source labels.
-- Chat history stored in a local SQLite database.
-- Clear local chat history and indexed document controls.
-- Automated tests for document processing and retrieval.
+## What Aster 2.0 includes
+
+- **Local AI chat:** Uses Ollama's local HTTP API. Default model: `llama3.2:1b`.
+- **Persistent knowledge library:** Documents and extracted chunks are saved in SQLite and remain available across app restarts.
+- **Knowledge spaces:** Keep college, research, programming, and other material organized separately.
+- **Multi-format ingestion:** PDF, TXT, Markdown, and common source/config formats including Python, JavaScript/TypeScript, Java, C/C++, C#, SQL, JSON, HTML, CSS, and YAML.
+- **Evidence-oriented retrieval:** Lightweight TF-IDF ranking selects relevant saved excerpts and displays the source labels.
+- **Concept map:** Extracts candidate terms locally and connects terms that occur in the same document.
+- **Privacy controls:** Local database, local inference, and no required cloud API key.
+- **Existing chat history:** The original SQLite chat-history feature remains supported.
+
+## Free by design
+
+Aster's software is free and open source. Local inference uses Ollama and a model downloaded by each user. There are no required subscriptions, paid API keys, or hosted AI inference costs.
+
+The trade-off is important: users need a computer capable of running their chosen local model. The GitHub Pages site is a static project website, not a hosted AI service. Aster does not send local documents to a shared cloud server.
 
 ## Requirements
 
+- Windows, macOS, or Linux
 - Python 3.10+
-- Ollama installed and running
+- [Ollama](https://ollama.com/) installed and running
 - A local model (default: `llama3.2:1b`)
 
 ## Windows setup (PowerShell)
@@ -30,11 +41,10 @@ py -3.12 -m venv .venv
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 pip install -r requirements-dev.txt
-
 ollama pull llama3.2:1b
 ```
 
-Start Ollama from its desktop app, or run `ollama serve` in a separate terminal. Then start Aster AI:
+Start the Ollama desktop application, or run `ollama serve` in a separate terminal. Then:
 
 ```powershell
 python -m streamlit run app.py
@@ -42,16 +52,21 @@ python -m streamlit run app.py
 
 Open the local URL printed by Streamlit (normally http://localhost:8501).
 
-## Configuration
+If PowerShell blocks virtual-environment activation, run:
 
-Environment variables are optional:
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+```
+
+## Configuration
 
 | Variable | Default | Purpose |
 |---|---|---|
 | `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Ollama server URL |
 | `OLLAMA_MODEL` | `llama3.2:1b` | Installed local model name |
 | `OLLAMA_TIMEOUT` | `120` | Request timeout in seconds |
-| `ASTER_DB_PATH` | `aster_history.db` in app folder | Local SQLite file location |
+| `ASTER_DB_PATH` | `aster_history.db` in app folder | Local SQLite database |
 
 Example PowerShell configuration:
 
@@ -66,26 +81,39 @@ $env:OLLAMA_BASE_URL = "http://127.0.0.1:11434"
 python -m pytest -q
 ```
 
-## How document Q&A works
+GitHub Actions runs the automated test suite on pushes and pull requests.
 
-1. Extract text from uploaded PDFs or TXT files.
-2. Split the text into overlapping chunks.
-3. Rank chunks with TF-IDF cosine similarity.
-4. Send the question and selected excerpts to the local Ollama model.
-5. Ask the model to cite excerpt labels and acknowledge missing evidence.
+## How the knowledge pipeline works
 
-This is lexical retrieval, not embedding-based semantic search. Scanned PDFs need OCR, which is not included.
+1. Extract text from supported files. PDF pages are marked where text extraction provides page content.
+2. Split text into overlapping sections.
+3. Save the original extracted text and chunks in the local SQLite database.
+4. Rank saved sections with TF-IDF cosine similarity for each question.
+5. Send the question and selected excerpts to the local Ollama model.
+6. Display the response alongside the retrieved source labels.
+
+The concept map is intentionally transparent: candidate terms are identified using a lightweight frequency heuristic, and connections mean terms appeared in the same document. They are not verified semantic, causal, or factual relationships.
+
+## Current limitations
+
+- Retrieval is lexical TF-IDF, not embedding-based semantic search. Questions using different vocabulary may miss relevant passages.
+- Concept extraction is heuristic, not a trained entity-recognition model.
+- Scanned PDFs need OCR; OCR is not included.
+- PDF page markers are best-effort text markers; source section labels are always shown, but exact page attribution may not be available for every chunk.
+- The local model can make mistakes. Verify important answers against original sources.
+- Aster is a local desktop-style app. The public GitHub Pages site is only the landing page and documentation.
 
 ## Privacy and security
 
-- Ollama runs on the configured local endpoint; the application has no Gemini or other cloud AI integration.
-- Chat history is stored locally in SQLite.
-- Uploaded documents are held in Streamlit session memory; they are not automatically persisted.
-- Keep databases, personal documents, model files, and secrets out of Git.
-- If a database or secret was previously committed to a public repository, deleting it in a later commit does not erase its Git history. Treat any sensitive contents as exposed and rotate affected credentials.
+- Ollama is called through the configured local endpoint.
+- Chat history, document text, chunks, spaces, and concept data are stored in the local SQLite database.
+- Do not commit your SQLite database, private documents, model files, or secrets.
+- If sensitive information was previously committed to a public repository, deleting it in a later commit does not remove it from Git history. Treat it as exposed and rotate affected credentials.
 
-## Limitations
+## Contributing
 
-- Model quality and response speed depend on your hardware and selected Ollama model.
-- TF-IDF retrieval can miss passages that use different words from the question.
-- The model can still make mistakes; verify important answers against the cited source.
+Issues, bug reports, and focused pull requests are welcome. Please include reproduction steps and tests for behavior changes. See [CONTRIBUTING.md](../CONTRIBUTING.md).
+
+## License
+
+See the repository's license file.

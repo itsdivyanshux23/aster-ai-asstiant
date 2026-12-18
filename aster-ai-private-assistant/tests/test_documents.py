@@ -1,6 +1,8 @@
 import pytest
 
-from src.documents import extract_text, search_chunks, split_text
+from src.documents import (
+    content_digest, extract_concepts, extract_text, search_chunks, split_text,
+)
 
 
 def test_split_empty_text():
@@ -49,6 +51,23 @@ def test_extract_txt():
     assert extract_text("notes.txt", b"hello world") == "hello world"
 
 
-def test_extract_rejects_unknown_extension():
+@pytest.mark.parametrize("filename", ["notes.docx", "image.png", "archive.zip"])
+def test_extract_rejects_unsupported_extension(filename):
     with pytest.raises(ValueError):
-        extract_text("notes.docx", b"not a docx")
+        extract_text(filename, b"not supported")
+
+
+def test_extract_markdown_and_source_files():
+    assert extract_text("notes.md", b"# Aster\nknowledge graph") == "# Aster\nknowledge graph"
+    assert extract_text("app.py", b"print('hello')") == "print('hello')"
+
+
+def test_concept_extraction_is_deterministic_and_filters_common_words():
+    concepts = extract_concepts("Neural networks learn patterns. Neural networks support learning.")
+    assert concepts[:2] == ["neural", "networks"]
+    assert "the" not in concepts
+
+
+def test_content_digest_is_stable_and_content_sensitive():
+    assert content_digest(b"same") == content_digest(b"same")
+    assert content_digest(b"same") != content_digest(b"different")
