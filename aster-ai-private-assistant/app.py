@@ -14,17 +14,17 @@ from src.documents import (
 st.set_page_config(page_title="ASTER 2.0", page_icon="✦", layout="wide", initial_sidebar_state="expanded")
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
 :root { --aster-bg:#080b14; --aster-panel:#101727; --aster-line:#26344c; --aster-cyan:#62e6f5; --aster-violet:#9a82ff; }
 .stApp { background: radial-gradient(ellipse at 80% -10%, #20264b 0, transparent 42%), var(--aster-bg); }
-html, body, [class*="css"] { font-family:'Space Grotesk',sans-serif; }
+html, body, [class*="css"] { font-family:Inter,ui-sans-serif,system-ui,sans-serif; }
 .block-container { max-width:1440px; padding-top:2rem; }
 [data-testid="stSidebar"] { background:#0b1120; border-right:1px solid var(--aster-line); }
-.aster-kicker { color:var(--aster-cyan); font:500 11px 'DM Mono',monospace; letter-spacing:.22em; }
+.aster-kicker { color:var(--aster-cyan); font:500 11px ui-monospace,monospace; letter-spacing:.22em; }
 .aster-title { font-size:clamp(2.2rem,5vw,4rem); font-weight:700; letter-spacing:-.06em; line-height:1; margin:.35rem 0; }
 .aster-sub { color:#9eabc3; font-size:1rem; }
 .aster-panel { background:linear-gradient(145deg,rgba(20,30,51,.96),rgba(12,18,32,.96)); border:1px solid var(--aster-line); border-radius:16px; padding:18px; }
-.aster-stat { color:#9eabc3; font:11px 'DM Mono',monospace; text-transform:uppercase; letter-spacing:.12em; }
+.aster-stat { color:#9eabc3; font:11px ui-monospace,monospace; text-transform:uppercase; letter-spacing:.12em; }
 .aster-glow { color:var(--aster-cyan); }
 div[data-testid="stMetric"] { background:#101727; border:1px solid #26344c; padding:14px; border-radius:14px; }
 .stButton>button { border:1px solid #344a69; border-radius:10px; }
@@ -95,7 +95,7 @@ with st.sidebar:
                         file_type=file_extension(uploaded.name),
                         content=text,
                         chunks=chunks,
-                        content_hash=content_digest(raw),
+                        content_hash=content_digest(raw + str(selected_space['id']).encode()),
                         space_id=selected_space["id"],
                         concepts=extract_concepts(text),
                     )
