@@ -129,11 +129,8 @@ def store_document(title, file_type, content, chunks, content_hash, space_id=Non
             conn.execute("INSERT OR IGNORE INTO document_concepts(document_id, concept_id) VALUES (?, ?)",
                          (doc_id, row["id"]))
             concept_ids.append(row["id"])
-        for i, source_id in enumerate(sorted(set(concept_ids))):
-            for target_id in sorted(set(concept_ids))[i + 1:]:
-                conn.execute("""INSERT INTO concept_links(source_id, target_id, weight) VALUES (?, ?, 1)
-                             ON CONFLICT(source_id, target_id) DO UPDATE SET weight=weight+1""",
-                             (source_id, target_id))
+        # Links are derived from documents at read time so updates/deletes cannot
+        # leave stale relationships behind.
         return doc_id
 
 
@@ -184,8 +181,17 @@ def knowledge_graph(space_id=None, limit=80):
         if len(ids) < 2:
             return {"nodes": nodes, "edges": []}
         marks = ",".join("?" for _ in ids)
-        edges = [dict(row) for row in conn.execute(
-            f"""SELECT l.source_id, l.target_id, l.weight
-                FROM concept_links l WHERE l.source_id IN ({marks}) AND l.target_id IN ({marks})
-                ORDER BY l.weight DESC LIMIT 160""", ids + ids).fetchall()]
+        edge_query = f"""SELECT a.concept_id AS source_id, b.concept_id AS target_id,
+                                 COUNT(DISTINCT a.document_id) AS weight
+                          FROM document_concepts a
+                          JOIN document_concepts b
+                            ON b.document_id=a.document_id AND a.concept_id < b.concept_id
+                          JOIN documents d ON d.id=a.document_id
+                          WHERE a.concept_id IN ({marks}) AND b.concept_id IN ({marks})"""
+        edge_params = ids + ids
+        if space_id is not None:
+            edge_query += " AND d.space_id=?"
+            edge_params += [space_id]
+        edge_query += " GROUP BY a.concept_id, b.concept_id ORDER BY weight DESC LIMIT 160"
+        edges = [dict(row) for row in conn.execute(edge_query, edge_params).fetchall()]
     return {"nodes": nodes, "edges": edges}
